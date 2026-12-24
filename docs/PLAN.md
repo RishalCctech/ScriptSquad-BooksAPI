@@ -16,7 +16,7 @@ Developer → GitHub pull request → GitHub Actions (build, test, Bruno)
 
 | Need | We use | Why |
 |---|---|---|
-| API | C#, ASP.NET Core minimal API on .NET 10 | Installed already; long-term support version, unlike .NET 11 |
+| API | C#, ASP.NET Core controllers on .NET 10 | Installed already; long-term support version, unlike .NET 11 |
 | Database | SQLite with EF Core | One file, no database server to run |
 | Unit/integration tests | xUnit | Standard for .NET; runs without starting a server |
 | API tests | Bruno app + Bruno CLI | Required; tests are text files, so they live in Git |
@@ -40,7 +40,7 @@ Developer → GitHub pull request → GitHub Actions (build, test, Bruno)
 ### Folders
 
 ```
-src/BooksApi/          the API
+src/BooksApi/          the API, in layers: Controllers → Services → Repositories → Data
 tests/BooksApi.Tests/  xUnit tests
 bruno/                 Bruno collection and environments (local, ci, aws)
 keycloak/              realm file loaded at startup
