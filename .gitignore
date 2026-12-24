@@ -1,6 +1,34 @@
-
-node_modules/
-.env
+# Visual Studio / VS Code
 .vs/
-*.log
+.vscode/
+*.user
+*.suo
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+TestResults/
+
+# Secrets and local settings
+.env
 *.pem
+appsettings.*.local.json
+
+# Local database and logs
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Terraform (state can contain secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Bruno CLI reports / Node
+node_modules/
+bruno/results.*
+
+# OS files
+Thumbs.db
+.DS_Store
