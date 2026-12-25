@@ -50,9 +50,28 @@ dotnet ef migrations add <Name> --project src/BooksApi -o Data/Migrations
 
 ## Test it
 
+**Unit and integration tests** (the API does not need to be running):
+
 ```powershell
 dotnet test
 ```
+
+**API tests with Bruno.** Install the CLI once (needs [Node.js](https://nodejs.org)):
+
+```powershell
+npm.cmd install -g @usebruno/cli@4.4.0
+```
+
+Start the API as shown above, then run this in a second terminal:
+
+```powershell
+cd bruno
+bru.cmd run -r --env local
+```
+
+All 8 requests should pass. The tests delete the book they create, so you can run them repeatedly. On Windows, use `bru.cmd` because PowerShell may block `bru`; on macOS and Linux, use `npm` and `bru`.
+
+To use the Bruno app instead, open the `bruno` folder as a collection and select the `local` environment.
 
 ## Folders
 
@@ -60,7 +79,7 @@ dotnet test
 |---|---|
 | `src/BooksApi` | The API |
 | `tests/BooksApi.Tests` | Automated tests |
-| `bruno` | Bruno API tests (from phase 2) |
+| `bruno` | Bruno API tests |
 | `.github/workflows` | CI/CD pipelines (from phase 7) |
 | `docs` | Project plan |
 

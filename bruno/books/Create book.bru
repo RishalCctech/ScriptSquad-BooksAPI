@@ -1,0 +1,35 @@
+meta {
+  name: Create book
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/v1/books
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "isbn": "978-0441013593",
+    "publishedYear": 1965
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.title: eq Dune
+}
+
+script:post-response {
+  bru.setVar("bookId", res.body.id);
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
