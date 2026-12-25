@@ -1,0 +1,31 @@
+meta {
+  name: Update book
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/v1/books/{{bookId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "Dune Updated",
+    "author": "Frank Herbert",
+    "isbn": "978-0441013593",
+    "publishedYear": 1965
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.title: eq Dune Updated
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

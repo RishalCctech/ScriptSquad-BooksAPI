@@ -1,0 +1,21 @@
+meta {
+  name: Get deleted book
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/v1/books/{{bookId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

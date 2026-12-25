@@ -1,0 +1,29 @@
+meta {
+  name: Create without title
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/v1/books
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "author": "Frank Herbert",
+    "isbn": "978-0441013593",
+    "publishedYear": 1965
+  }
+}
+
+assert {
+  res.status: eq 400
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

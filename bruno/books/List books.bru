@@ -1,0 +1,21 @@
+meta {
+  name: List books
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/v1/books
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
