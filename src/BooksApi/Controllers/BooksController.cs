@@ -1,5 +1,6 @@
 using BooksApi.DTOs;
 using BooksApi.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BooksApi.Controllers;
@@ -19,6 +20,7 @@ public class BooksController(IBookService service) : ControllerBase
         return book is null ? BookNotFound(id) : book;
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<ActionResult<BookResponse>> Create(BookRequest request, CancellationToken cancellationToken)
     {
@@ -26,6 +28,7 @@ public class BooksController(IBookService service) : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = book.Id }, book);
     }
 
+    [Authorize]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<BookResponse>> Update(int id, BookRequest request, CancellationToken cancellationToken)
     {
@@ -33,6 +36,7 @@ public class BooksController(IBookService service) : ControllerBase
         return book is null ? BookNotFound(id) : book;
     }
 
+    [Authorize]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken) =>
         await service.DeleteAsync(id, cancellationToken) ? NoContent() : BookNotFound(id);

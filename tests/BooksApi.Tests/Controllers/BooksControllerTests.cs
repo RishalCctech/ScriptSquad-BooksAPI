@@ -8,11 +8,15 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace BooksApi.Tests.Controllers;
 
-public class BooksControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public class BooksControllerTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLifetime
 {
     private const string MissingBook = "/v1/books/999999";
 
     private readonly HttpClient _client = factory.CreateClient();
+
+    public Task InitializeAsync() => ApiFactory.LoginAsync(_client);
+
+    public Task DisposeAsync() => Task.CompletedTask;
 
     private static object ValidBook(string title = "Dune") =>
         new { title, author = "Frank Herbert", isbn = "978-0441013593", publishedYear = 1965 };

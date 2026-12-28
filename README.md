@@ -8,6 +8,17 @@ See [docs/PLAN.md](docs/PLAN.md) for the stack and phases. Progress is tracked i
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
+The API needs a demo user, and stops at startup if it is missing. Pick a password and set these first, in the same terminal:
+
+```powershell
+$env:DEMO_USERNAME = "demo"
+$env:DEMO_PASSWORD_HASH = dotnet run --project src/BooksApi --no-launch-profile -- hash-password "choose-a-password"
+```
+
+To run from Visual Studio instead, right-click the `BooksApi` project, choose **Manage User Secrets**, and put `DEMO_USERNAME` and `DEMO_PASSWORD_HASH` there. They are saved outside the repo.
+
+Then start it:
+
 ```powershell
 dotnet run --project src/BooksApi --launch-profile http
 ```
@@ -18,6 +29,8 @@ Open http://localhost:5062/health. Press Ctrl+C to stop. The database is created
 |---|---|---|
 | `PORT` | Port to listen on | From the launch profile (5062) |
 | `DB_PATH` | SQLite database file | `books.db` in the working folder |
+| `DEMO_USERNAME` | User who can log in | None, required |
+| `DEMO_PASSWORD_HASH` | Hash of that user's password, never the password itself | None, required |
 
 ## Endpoints
 
@@ -25,17 +38,23 @@ Open http://localhost:5062/health. Press Ctrl+C to stop. The database is created
 |---|---|---|---|
 | GET | `/v1/books` | 200 | |
 | GET | `/v1/books/{id}` | 200 | 404 |
-| POST | `/v1/books` | 201 | 400 |
-| PUT | `/v1/books/{id}` | 200 | 400, 404 |
-| DELETE | `/v1/books/{id}` | 204 | 404 |
+| POST | `/v1/books` 🔒 | 201 | 400, 401 |
+| PUT | `/v1/books/{id}` 🔒 | 200 | 400, 401, 404 |
+| DELETE | `/v1/books/{id}` 🔒 | 204 | 401, 404 |
+| POST | `/v1/auth/session/login` | 204 | 400, 401 |
+| POST | `/v1/auth/session/logout` | 204 | |
 | GET | `/health` | 200 | 503 |
 
-Every error uses the standard `ProblemDetails` JSON format. To add a book:
+🔒 needs login. Every error uses the standard `ProblemDetails` JSON format. To log in and add a book:
 
 ```powershell
+$login = @{ username = "demo"; password = "choose-a-password" } | ConvertTo-Json
+Invoke-RestMethod http://localhost:5062/v1/auth/session/login -Method Post -ContentType "application/json" -Body $login -SessionVariable session
 $book = @{ title = "Dune"; author = "Frank Herbert"; isbn = "978-0441013593"; publishedYear = 1965 } | ConvertTo-Json
-Invoke-RestMethod http://localhost:5062/v1/books -Method Post -ContentType "application/json" -Body $book
+Invoke-RestMethod http://localhost:5062/v1/books -Method Post -ContentType "application/json" -Body $book -WebSession $session
 ```
+
+Login sends back a `books_session` cookie that lasts one hour. The session itself is kept in the API's memory, so logging out or restarting the API ends it.
 
 ## How a request flows
 
@@ -62,6 +81,8 @@ dotnet test
 npm.cmd install -g @usebruno/cli@4.4.0
 ```
 
+Copy `bruno/.env.example` to `bruno/.env` and put your demo password in it. Git ignores `.env`.
+
 Start the API as shown above, then run this in a second terminal:
 
 ```powershell
@@ -69,7 +90,7 @@ cd bruno
 bru.cmd run -r --env local
 ```
 
-All 8 requests should pass. The tests delete the book they create, so you can run them repeatedly. On Windows, use `bru.cmd` because PowerShell may block `bru`; on macOS and Linux, use `npm` and `bru`.
+All 17 requests should pass. The tests delete the book they create, so you can run them repeatedly. On Windows, use `bru.cmd` because PowerShell may block `bru`; on macOS and Linux, use `npm` and `bru`.
 
 To use the Bruno app instead, open the `bruno` folder as a collection and select the `local` environment.
 
