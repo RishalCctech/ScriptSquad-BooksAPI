@@ -4,6 +4,7 @@ using BooksApi.Middleware;
 using BooksApi.Repositories;
 using BooksApi.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,31 +40,45 @@ builder.Services.AddControllers()
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<DemoUser>();
 builder.Services.AddSingleton<ITicketStore, MemorySessionStore>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<JwtTokenService>();
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
-{
-    options.Cookie.Name = "books_session";
-    options.Cookie.HttpOnly = true; // JavaScript cannot read it.
-    options.Cookie.SameSite = SameSiteMode.Strict; // Other sites cannot use it.
-    options.ExpireTimeSpan = TimeSpan.FromHours(1);
-    options.SlidingExpiration = false;
+const string cookieOrToken = "CookieOrToken";
 
-    // By default this would redirect to a login page, which an API does not have.
-    options.Events.OnRedirectToLogin = context =>
+builder.Services.AddAuthentication(cookieOrToken)
+    // A request with a token is judged by the token alone, even if it also has a valid cookie.
+    .AddPolicyScheme(cookieOrToken, displayName: null, options => options.ForwardDefaultSelector = context =>
+        context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            ? JwtBearerDefaults.AuthenticationScheme
+            : CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => options.MapInboundClaims = false)
+    .AddCookie(options =>
     {
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        return Task.CompletedTask;
-    };
-    options.Events.OnRedirectToAccessDenied = context =>
-    {
-        context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        return Task.CompletedTask;
-    };
-});
+        options.Cookie.Name = "books_session";
+        options.Cookie.HttpOnly = true; // JavaScript cannot read it.
+        options.Cookie.SameSite = SameSiteMode.Strict; // Other sites cannot use it.
+        options.ExpireTimeSpan = TimeSpan.FromHours(1);
+        options.SlidingExpiration = false;
+
+        // By default this would redirect to a login page, which an API does not have.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
 
 // Keep sessions on the server instead of inside the cookie.
 builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
     .Configure<ITicketStore>((options, store) => options.SessionStore = store);
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<JwtTokenService>((options, tokens) => options.TokenValidationParameters = tokens.ValidationParameters);
 
 builder.Services.AddAuthorization();
 
@@ -74,6 +89,7 @@ var app = builder.Build();
 
 // Stop now with a clear message if the login settings are missing.
 app.Services.GetRequiredService<DemoUser>();
+app.Services.GetRequiredService<JwtTokenService>();
 
 // Create or update the database tables before accepting requests.
 using (var scope = app.Services.CreateScope())

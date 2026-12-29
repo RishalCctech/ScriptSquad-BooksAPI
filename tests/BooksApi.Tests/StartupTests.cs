@@ -32,6 +32,8 @@ public class StartupTests
     [InlineData("DEMO_USERNAME", "")]
     [InlineData("DEMO_PASSWORD_HASH", "")]
     [InlineData("DEMO_PASSWORD_HASH", "not a hash")]
+    [InlineData("JWT_SECRET", "")]
+    [InlineData("JWT_SECRET", "too-short")]
     public async Task Refuses_to_start_with_bad_login_settings(string name, string value)
     {
         await using var factory = new ApiFactory();

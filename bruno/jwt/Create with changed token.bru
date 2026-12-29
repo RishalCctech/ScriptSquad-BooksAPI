@@ -1,0 +1,34 @@
+meta {
+  name: Create with changed token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/v1/books
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{changedToken}}
+}
+
+body:json {
+  {
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "isbn": "978-0441013593",
+    "publishedYear": 1965
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
