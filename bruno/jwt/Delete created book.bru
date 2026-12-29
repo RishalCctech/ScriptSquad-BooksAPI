@@ -1,0 +1,25 @@
+meta {
+  name: Delete created book
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/v1/books/{{jwtBookId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+assert {
+  res.status: eq 204
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}

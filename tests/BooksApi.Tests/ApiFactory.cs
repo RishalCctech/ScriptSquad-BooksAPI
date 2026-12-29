@@ -12,6 +12,8 @@ public class ApiFactory : WebApplicationFactory<Program>
     public const string Username = "test-user";
     public const string Password = "test-password";
 
+    public const string JwtSecret = "test-secret-that-is-at-least-32-characters";
+
     private static readonly string PasswordHash = DemoUser.HashPassword(Password);
 
     public string DatabasePath { get; } = Path.Combine(Path.GetTempPath(), $"books-test-{Guid.NewGuid():N}.db");
@@ -19,7 +21,8 @@ public class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
         .UseSetting("DB_PATH", DatabasePath)
         .UseSetting("DEMO_USERNAME", Username)
-        .UseSetting("DEMO_PASSWORD_HASH", PasswordHash);
+        .UseSetting("DEMO_PASSWORD_HASH", PasswordHash)
+        .UseSetting("JWT_SECRET", JwtSecret);
 
     /// <summary>Logs in. The client keeps the cookie and sends it with later requests.</summary>
     public static async Task LoginAsync(HttpClient client)

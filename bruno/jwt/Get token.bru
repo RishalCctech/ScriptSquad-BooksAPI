@@ -1,0 +1,40 @@
+meta {
+  name: Get token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/v1/auth/token
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username}}",
+    "password": "{{password}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.tokenType: eq Bearer
+  res.body.expiresIn: eq 900
+}
+
+script:post-response {
+  const token = res.body.accessToken;
+  bru.setVar("token", token);
+
+  // Same token with one character of the signature changed.
+  const [header, payload, signature] = token.split(".");
+  const first = signature[0] === "A" ? "B" : "A";
+  bru.setVar("changedToken", `${header}.${payload}.${first}${signature.slice(1)}`);
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
