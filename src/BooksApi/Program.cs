@@ -1,9 +1,18 @@
+using BooksApi.Auth;
 using BooksApi.Data;
 using BooksApi.Middleware;
 using BooksApi.Repositories;
 using BooksApi.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+
+// "hash-password <password>" prints a hash for DEMO_PASSWORD_HASH and exits.
+if (args is ["hash-password", var password])
+{
+    Console.WriteLine(DemoUser.HashPassword(password));
+    return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,10 +36,44 @@ builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.AllowInputFormatterExceptionMessages = false);
 
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<DemoUser>();
+builder.Services.AddSingleton<ITicketStore, MemorySessionStore>();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "books_session";
+    options.Cookie.HttpOnly = true; // JavaScript cannot read it.
+    options.Cookie.SameSite = SameSiteMode.Strict; // Other sites cannot use it.
+    options.ExpireTimeSpan = TimeSpan.FromHours(1);
+    options.SlidingExpiration = false;
+
+    // By default this would redirect to a login page, which an API does not have.
+    options.Events.OnRedirectToLogin = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    };
+});
+
+// Keep sessions on the server instead of inside the cookie.
+builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
+    .Configure<ITicketStore>((options, store) => options.SessionStore = store);
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 var app = builder.Build();
+
+// Stop now with a clear message if the login settings are missing.
+app.Services.GetRequiredService<DemoUser>();
 
 // Create or update the database tables before accepting requests.
 using (var scope = app.Services.CreateScope())
@@ -40,6 +83,9 @@ using (var scope = app.Services.CreateScope())
 
 app.UseExceptionHandler();
 app.UseStatusCodePages(); // Gives errors with no body, such as an unknown URL, the same format.
+
+app.UseAuthentication(); // Who are you?
+app.UseAuthorization(); // Are you allowed to do this?
 
 app.MapControllers();
 

@@ -1,0 +1,34 @@
+meta {
+  name: Create after login
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/v1/books
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "title": "study of session by rishal",
+    "author": "sir rishal mehta",
+    "isbn": "222-0441013593",
+    "publishedYear": 2026
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  bru.setVar("sessionBookId", res.body.id);
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+  forwardAuthorizationHeader: false
+}
